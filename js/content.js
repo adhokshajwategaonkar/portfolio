@@ -87,7 +87,7 @@ export const OPEN_SOURCE = [
 export const WALKS = [
   {
     key: 'moon', title: 'The Long Way Round the Moon', flood: 'The long way|round the Moon',
-    line: 'I’ve loved Pink Floyd’s <i>The Dark Side of the Moon</i> since I was a kid, and I have memories tied to it. I built it as a walk you scroll through. It has been fun to see it as a place I can walk.',
+    line: 'I’ve loved Pink Floyd’s <i>The Dark Side of the Moon</i> since I was a kid. Now I can take it for a walk, one song at a time, and so can you.',
     url: 'https://adhokshajwategaonkar.github.io/long-way-round-the-moon/',
   },
 ];
