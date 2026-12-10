@@ -1,5 +1,5 @@
 // The site. One page with three kinds of place in it:
-//   the index (#top, #work, #experience, #cases, #contact)
+//   the index (#top, #work, #experience, #cases, #fun, #contact)
 //   a product page (#animus is its playground, #animus-play-sort one piece of it,
 //   #animus-case its case study; same for shastra)
 //   a case study (#case-bookmyshow, #case-bookmyshow-4), a page you scroll
@@ -7,7 +7,8 @@
 
 import { S, sfx, setSound, soundFor } from './sound.js';
 import { initCursor } from './cursor.js';
-import { ROLES, WORLDS, CASES, EMAIL } from './content.js';
+import { ROLES, WORLDS, CASES, EMAIL, OPEN_SOURCE, WALKS, WALK_SKILL } from './content.js';
+import { mountRoute } from './walk.js';
 import { mountDial } from './dial.js';
 import { mountSplit, OWN } from './pieces.js';
 import { ANIMS } from './anims.js';
@@ -221,17 +222,50 @@ mountField($('#field2'), { cell: 7, dot: 2.4, lean: 0.7, floor: 0.4, alpha: 0.55
 mountSplit($('#inst-animus'));
 mountDial($('#inst-shastra'));
 
+// A walk is shown inside this page only where its frame can load: on the walk's own host, and on localhost.
+// Anywhere else there is nothing to show here, so the key goes straight to the walk's own address.
+function canFrame(w) {
+  try { if (new URL(w.url).origin === location.origin) return true; } catch (e) {}
+  return /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+}
+function leaveFor(url) {
+  let top = true; try { top = window.top === window.self; } catch (e) { top = false; }
+  if (top) { location.assign(url); return true; }
+  // inside another page, such as a preview: a new tab, which the browser allows on a press
+  const win = window.open(url, '_blank'); if (!win) return false;
+  try { win.opener = null; } catch (e) {}
+  return true;
+}
+/* For fun: one tile per album walk. The tile is the walk's route seen from the side,
+   and it opens with the same hold key as the products. */
+$('#fun-list').innerHTML = WALKS.map(w => `
+  <article class="prod rv" data-go="${w.key}" data-title="${w.title}" data-flood="${w.flood || w.title}"${canFrame(w) ? '' : ` data-out="${w.url}"`}>
+    <div class="tilebox tb-walk">
+      <div class="mw"><canvas aria-hidden="true"></canvas><p class="mw-live"><i></i>scroll to walk</p><p class="mw-now"></p></div>
+    </div>
+    <div class="cap">
+      <div><h3>${w.title}</h3><p>${w.line}</p></div>
+      <p class="mw-more">The skill I made from it is open source.<br><a href="${WALK_SKILL}" target="_blank" rel="noopener">album-walk on GitHub ↗</a></p>
+    </div>
+  </article>`).join('');
+$('#fun-list').classList.toggle('many', WALKS.length > 1);
+WALKS.forEach((w, i) => mountRoute($$('#fun-list .tilebox')[i], w.key, { reduce, onPlace: () => sfx.tick(1) }));
+reveal($('#fun-list'));
+
 /* A tile is for playing with, so nothing in it opens the product by accident. The
    way in is the key in its corner: press and hold. The ring fills, the product's
    colour spreads from the key across the tile, and at the end it opens. */
 function holdKey(prod) {
-  const box = $('.tilebox', prod), key = prod.dataset.go, name = prod.dataset.title, DUR = 320;
-  const flood = document.createElement('div'); flood.className = 'hk-flood'; flood.setAttribute('aria-hidden', 'true'); flood.innerHTML = `<span>${name}</span>`;
+  const box = $('.tilebox', prod), key = prod.dataset.go, name = prod.dataset.title, out = prod.dataset.out, DUR = 320;
+  const flood = document.createElement('div'); flood.className = 'hk-flood'; flood.setAttribute('aria-hidden', 'true'); flood.innerHTML = `<span>${(prod.dataset.flood || name).replace('|', '<br>')}</span>`;
   const b = document.createElement('button'); b.className = 'hk'; b.type = 'button'; b.setAttribute('aria-label', `Open ${name}. Press and hold.`);
   b.innerHTML = '<span class="hk-t">Hold to open</span><span class="hk-k"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20.5" pathLength="1"/></svg><b aria-hidden="true">→</b></span>';
   box.append(flood, b);
   const label = $('.hk-t', b), knob = $('.hk-k', b);
-  let v = 0, last = 0, raf = 0, holding = false, ticks = 0, began = 0, sleep = 0;
+  let v = 0, last = 0, raf = 0, holding = false, ticks = 0, began = 0, sleep = 0, armed = false, byKey = false;
+  // a tile with data-out has no view of its own in this page: the filled key leaves for that address
+  const leave = () => { armed = false; if (!leaveFor(out)) go('#' + key); setTimeout(reset, 900); };
+  const framed = (() => { try { return window.top !== window.self; } catch (e) { return true; } })();
   const set = () => { box.style.setProperty('--p', v.toFixed(3)); flood.style.setProperty('--p', (v * v).toFixed(3)); };
   function place() {
     const r = box.getBoundingClientRect(), k = knob.getBoundingClientRect(), fx = k.left + k.width / 2 - r.left, fy = k.top + k.height / 2 - r.top;
@@ -245,34 +279,43 @@ function holdKey(prod) {
       v = Math.min(1, v + dt / DUR);
       const q = Math.floor(v * 4); if (q > ticks && q < 4) { ticks = q; sfx.tick(0.85 + q * 0.22); }
       set();
-      if (v >= 1) { raf = 0; holding = false; sfx.latch(); label.textContent = 'Opening'; lastPoint = place(); go('#' + key); setTimeout(reset, 900); return; }
+      if (v >= 1) {
+        raf = 0; holding = false; sfx.latch(); label.textContent = 'Opening'; lastPoint = place();
+        // a new tab needs the finger to lift first on a touch screen, so inside a preview the key opens on release
+        if (out && framed && !byKey) { armed = true; return; }
+        if (out) leave(); else { go('#' + key); setTimeout(reset, 900); }
+        return;
+      }
     } else {
       v = Math.max(0, v - dt / 260); set();
       if (v <= 0) { raf = 0; box.classList.remove('holding'); return; }
     }
     raf = requestAnimationFrame(step);
   }
-  function reset() { v = 0; set(); holding = false; b.classList.remove('holding'); box.classList.remove('holding'); label.textContent = 'Hold to open'; }
+  function reset() { v = 0; set(); holding = false; armed = false; b.classList.remove('holding'); box.classList.remove('holding'); label.textContent = 'Hold to open'; }
   function start() {
     if (holding || view !== 'home') return;
     holding = true; ticks = Math.floor(v * 4); began = performance.now(); last = began; place();
     b.classList.add('holding'); box.classList.add('holding'); label.textContent = 'Keep holding'; sfx.down();
     if (!raf) raf = requestAnimationFrame(step);
   }
-  function stop() {
+  function stop(e) {
+    if (armed) { if (e && (e.type === 'pointerup' || e.type === 'keyup')) leave(); else reset(); return; }
     if (!holding) return;
     holding = false; b.classList.remove('holding'); label.textContent = 'Hold to open';
     if (performance.now() - began < 170) { b.classList.remove('short'); void b.offsetWidth; b.classList.add('short'); label.textContent = 'Press and hold'; wake(); }
   }
   function wake() { b.classList.add('awake'); clearTimeout(sleep); sleep = setTimeout(() => { b.classList.remove('awake'); if (!holding) label.textContent = 'Hold to open'; }, 7000); }
-  b.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (err) {} start(); });
+  b.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (err) {} byKey = false; start(); });
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => b.addEventListener(n, stop));
   b.addEventListener('contextmenu', e => e.preventDefault());
-  b.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); start(); } });
-  b.addEventListener('keyup', e => { if (e.key === 'Enter' || e.key === ' ') stop(); });
+  b.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); byKey = true; start(); } });
+  b.addEventListener('keyup', e => { if (e.key === 'Enter' || e.key === ' ') stop(e); });
   b.addEventListener('blur', stop);
   // assistive tech sends a plain click with no press to hold
-  b.addEventListener('click', e => { if (e.detail === 0 && !holding && v === 0) go('#' + key); });
+  b.addEventListener('click', e => { if (e.detail === 0 && !holding && v === 0) { if (!out || !leaveFor(out)) go('#' + key); } });
+  // coming back from the walk's address with the page kept in memory: the key starts empty again
+  if (out) addEventListener('pageshow', e => { if (e.persisted) reset(); });
   // the key wakes up once the tile has been played with
   box.addEventListener('pointerdown', e => { if (!e.target.closest('.hk')) wake(); });
 }
@@ -343,6 +386,16 @@ xis.forEach((k, n) => {
 });
 openRole(0);
 
+/* Open source sits under the roles as a row of its own. */
+$('#os').innerHTML = OPEN_SOURCE.map(o => `
+  <p class="os-lab">Open source</p>
+  <div class="os-t"><h3>${o.name} <span>${o.kind} · ${o.licence} · ${o.when}</span></h3><p>${o.line}</p></div>
+  <div class="os-l">${o.links.map(([t, u]) => u[0] === '#' ? `<a class="btn" href="${u}" data-jump>${t} <span aria-hidden="true">↓</span></a>` : `<a class="btn" href="${u}" target="_blank" rel="noopener">${t} <span aria-hidden="true">↗</span></a>`).join('')}</div>`).join('');
+$$('#os [data-jump]').forEach(a => a.addEventListener('click', e => {
+  e.preventDefault(); const t = $(a.getAttribute('href')); if (!t) return;
+  sfx.detent(); t.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+}));
+
 /* =============================================================== home: case covers */
 $('#cases-list').innerHTML = CASES.map((c, i) => `
   <a class="case rv" href="#case-${c.key}" style="--d:${i};--c-bg:${c.world.bg};--c-ink:${c.world.ink};--c-mut:${c.world.mut};--c-acc:${c.world.accent}">
@@ -365,6 +418,7 @@ function parse() {
   const h = decodeURIComponent(location.hash.slice(1)), p = h.split('-');
   if (WORLDS[p[0]]) return { v: 'world', key: p[0], mode: p[1] === 'case' ? 'case' : 'play', piece: p[1] === 'play' ? p.slice(2).join('-') : '' };
   if (p[0] === 'case' && CASES.some(c => c.key === p[1])) return { v: 'case', key: p[1], n: Number(p[2]) || 0 };
+  if (WALKS.some(w => w.key === h)) return { v: 'walk', key: h };
   return { v: 'home', anchor: h };
 }
 function transition(fn) {
@@ -382,7 +436,7 @@ function route() {
     if (view !== 'home') {
       view = 'home';
       transition(() => {
-        closeWorld(); closeViewer(); showHome();
+        closeWorld(); closeViewer(); closeWalk(); showHome();
         const t = r.anchor && document.getElementById(r.anchor);
         root.style.scrollBehavior = 'auto';
         if (t && r.anchor !== 'top') t.scrollIntoView({ behavior: 'auto' }); else scrollTo(0, r.anchor ? 0 : homeY);
@@ -396,13 +450,22 @@ function route() {
   if (r.v === 'world') {
     if (view === 'world' && worldKey === r.key) { worldState(r); return; }
     view = 'world';
-    transition(() => { closeViewer(); closeWorld(); openWorld(r); });
+    transition(() => { closeViewer(); closeWalk(); closeWorld(); openWorld(r); });
+    return;
+  }
+  if (r.v === 'walk') {
+    if (view === 'walk' && WK && WK.key === r.key) return;
+    // a link to a walk on a host that cannot frame it goes to the walk itself; inside a preview the view below offers a link
+    const rw = WALKS.find(x => x.key === r.key);
+    if (!canFrame(rw) && (() => { try { return window.top === window.self; } catch (e) { return false; } })()) { location.replace(rw.url); return; }
+    view = 'walk';
+    transition(() => { closeViewer(); closeWorld(); closeWalk(); openWalk(r.key); });
     return;
   }
   const c = CASES.find(x => x.key === r.key);
   if (view === 'case' && viewerEl.dataset.key === r.key) { if (r.n) slideTo(r.n); return; }
   view = 'case';
-  transition(() => { closeWorld(); closeViewer(); openViewer(c, r.n); });
+  transition(() => { closeWorld(); closeWalk(); closeViewer(); openViewer(c, r.n); });
 }
 addEventListener('hashchange', route);
 function showHome() { homeEl.hidden = false; bar.hidden = false; document.body.dataset.world = 'home'; delete document.body.dataset.atheme; document.title = 'Adhokshaj Wategaonkar'; setMeta('home'); }
@@ -801,12 +864,77 @@ function closeViewer() {
   D = null; viewerEl.hidden = true; viewerEl.innerHTML = ''; viewerEl.dataset.key = '';
 }
 
+/* =============================================================== an album walk, opened
+   A walk is its own page at its own address. Here it is shown whole in a frame, with this
+   site's Back on screen the whole time. Closing removes the frame, which stops its music.
+   The frame is used where it is known to work: on the walk's own host, and in local
+   preview. Anywhere else (an artifact preview, say) the view offers the walk as a link. */
+const walkEl = $('#walk'); let WK = null;
+function openWalk(key) {
+  const w = WALKS.find(x => x.key === key);
+  const same = (() => { try { return new URL(w.url).origin === location.origin; } catch (e) { return false; } })();
+  const frame = canFrame(w);
+  homeEl.hidden = true; bar.hidden = true;
+  document.body.dataset.world = 'walk'; document.body.classList.add('staged');
+  document.title = `${w.title} · Adhokshaj Wategaonkar`;
+  const m = $('meta[name=theme-color]'); m && (m.content = '#05060b');
+  walkEl.hidden = false;
+  const canFull = frame && !!walkEl.requestFullscreen;
+  const title = (w.flood || w.title).replace('|', '<br>');
+  walkEl.innerHTML = `
+    <header class="wk-bar">
+      <a class="btn back" href="#fun"><span aria-hidden="true">←</span> Back</a>
+      <a class="btn" href="${WALK_SKILL}" target="_blank" rel="noopener">Make your own <span aria-hidden="true">↗</span></a>
+      ${canFull ? `<button class="btn ic wk-full" aria-label="Full screen" title="Full screen">${EXPAND}</button>` : ''}
+    </header>
+    <div class="wk-frame">
+      <div class="wk-wait"><h2>${title}</h2><p>${frame ? 'Laying out the land…' : 'The walk is at its own address.'}</p>${frame ? '' : `<a class="btn pri" href="${w.url}" target="_blank" rel="noopener">Open the walk <span aria-hidden="true">↗</span></a>`}</div>
+      ${frame ? `<iframe src="${w.url}" title="${w.title}. Scroll or use the arrow keys to walk." allow="autoplay; fullscreen" allowfullscreen></iframe>` : ''}
+    </div>`;
+  WK = { key };
+  $('.back', walkEl).addEventListener('click', e => { e.preventDefault(); go('#fun', e); });
+  if (!frame) return;
+  const fr = $('iframe', walkEl), box = $('.wk-frame', walkEl), wait = $('.wk-wait', walkEl);
+  const offer = text => { if (!WK || WK.key !== key || $('.btn', wait)) return; $('p', wait).textContent = text; wait.insertAdjacentHTML('beforeend', `<a class="btn pri" href="${w.url}">Open the walk at its own address <span aria-hidden="true">→</span></a>`); };
+  WK.slow = setTimeout(() => { if (!box.classList.contains('ready')) offer('This is taking a while.'); }, 8000);
+  const show = () => { if (!WK || WK.key !== key || box.classList.contains('ready')) return; clearTimeout(WK.slow); box.classList.add('ready'); fr.focus(); };
+  fr.addEventListener('load', () => {
+    if (!WK || WK.key !== key) return;
+    // The frame's load event comes seconds before the walk has drawn anything: it still waits for
+    // fonts and builds its land. Fading this title out on load left a black screen in between.
+    if (same) {
+      // On the same host the page can be looked at, so an empty or refused frame is caught.
+      let doc = null; try { doc = fr.contentDocument; } catch (e) {}
+      if (!doc || !doc.querySelector('canvas, #gate')) { fr.remove(); offer('The walk could not be shown here.'); return; }
+      // Escape inside the walk still brings you back
+      try { fr.contentWindow.addEventListener('keydown', e => { if (e.key === 'Escape' && !document.fullscreenElement) go('#fun'); }); } catch (e) {}
+      // hand over once the walk raises its own title card (#gate.in), or after 12 seconds whatever happens
+      const t0 = performance.now();
+      const poll = () => {
+        if (!WK || WK.key !== key) return;
+        let up = true; try { up = !!doc.querySelector('#gate.in, #gate.gone'); } catch (e) {}
+        if (up || performance.now() - t0 > 12000) show(); else setTimeout(poll, 150);
+      };
+      poll();
+    } else setTimeout(show, 2500);   // local preview: the walk is on another origin and cannot be looked at
+  });
+  const fb = $('.wk-full', walkEl); if (fb) fb.addEventListener('click', () => { try { walkEl.requestFullscreen(); } catch (e) {} });
+}
+function closeWalk() {
+  if (!WK) return;
+  clearTimeout(WK.slow); WK = null;
+  if (document.fullscreenElement) { try { document.exitFullscreen(); } catch (e) {} }
+  document.body.classList.remove('staged');
+  walkEl.hidden = true; walkEl.innerHTML = '';
+}
+
 /* =============================================================== keys */
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   const t = e.target; if (t && (t.isContentEditable || /INPUT|TEXTAREA|SELECT/.test(t.tagName))) return;
   if (t && t.closest && t.closest('.ex-root') && !t.closest('.ex-root.own')) return;
   const k = e.key, kl = k.toLowerCase();
+  if (view === 'walk') { if (k === 'Escape' && !document.fullscreenElement) go('#fun'); return; }
   if (view === 'case' && D) {
     if (D.present) {
       if (k === 'ArrowRight' || k === ' ' || k === 'PageDown') { e.preventDefault(); presentBy(1); }

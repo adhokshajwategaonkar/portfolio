@@ -31,6 +31,7 @@ try{var t=localStorage.getItem('aw.theme');if(t)document.documentElement.dataset
 document.documentElement.classList.add('js');
 </script>
 <link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/walk.css">
 </head>
 <body>
 
@@ -38,7 +39,7 @@ document.documentElement.classList.add('js');
   <div class="wrap">
     <a class="me" href="#top" aria-label="Adhokshaj Wategaonkar, back to top"><span class="mark" aria-hidden="true"></span><span class="nm">Adhokshaj Wategaonkar</span></a>
     <nav class="nav" aria-label="Sections">
-      <a href="#work">Building</a><a href="#experience">Worked on</a><a href="#cases">Case studies</a><a href="#contact">Contact</a>
+      <a href="#work">Building</a><a href="#experience">Worked on</a><a href="#cases">Case studies</a><a href="#fun">For fun</a><a href="#contact">Contact</a>
     </nav>
     <div class="tools">
       <button class="btn snd" id="snd" aria-pressed="true" title="Sound (S)">
@@ -120,6 +121,7 @@ document.documentElement.classList.add('js');
         <div class="xp-list" id="xp-list" role="tablist" aria-label="Roles, newest first" aria-orientation="vertical"></div>
         <div class="xp-detail" id="xp-detail" role="tabpanel" aria-live="polite"></div>
       </div>
+      <div class="os rv" id="os"></div>
     </div>
   </section>
 
@@ -127,6 +129,13 @@ document.documentElement.classList.add('js');
     <div class="wrap">
       <div class="sh rv"><h2>Case studies</h2><p>Two teardowns I did on my own. Older work.</p></div>
       <div class="cases" id="cases-list"></div>
+    </div>
+  </section>
+
+  <section class="sec" id="fun" data-name="For fun">
+    <div class="wrap">
+      <div class="sh rv"><h2>For fun</h2><p id="fun-sub">My favourite album.</p></div>
+      <div class="fun" id="fun-list"></div>
     </div>
   </section>
 
@@ -156,6 +165,7 @@ document.documentElement.classList.add('js');
 
 <div id="world" hidden></div>
 <div id="viewer" hidden></div>
+<div id="walk" hidden></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script type="module" src="js/app.js"></script>

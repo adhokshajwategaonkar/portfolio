@@ -67,6 +67,32 @@ export const ROLES = [
   },
 ];
 
+/* ------------------------------------------------------------------ open source
+   Sits under the roles as its own row. It is not a job, so it is not in ROLES. */
+export const OPEN_SOURCE = [
+  {
+    name: 'album-walk', kind: 'Claude skill', when: 'Dec 2026', licence: 'MIT',
+    line: 'Turns an album into a page you can walk through, one landscape per song. It holds what fourteen rounds of feedback on the first walk taught, so the next one starts from the finished version.',
+    links: [['GitHub', 'https://github.com/adhokshajwategaonkar/album-walk'], ['Walk the first one', '#fun']],
+  },
+];
+
+/* ------------------------------------------------------------------ for fun: album walks
+   Each walk is its own site at its own address. The portfolio holds a drawn tile for it
+   and shows the live page in a frame. No audio, lyrics or album artwork live in this folder.
+   key    the address on this site (#moon) and the entry in ROUTES in js/walk.js
+   flood  the title as the hold key shows it, "|" marks the line break
+   To add a walk: add it here, add its route to js/walk.js, and change the line under
+   "For fun" in index.html to match the count. */
+export const WALKS = [
+  {
+    key: 'moon', title: 'The Long Way Round the Moon', flood: 'The long way|round the Moon',
+    line: 'I’ve loved Pink Floyd’s <i>The Dark Side of the Moon</i> since I was a kid, and I have memories tied to it. I built it as a walk you scroll through. It has been fun to see it as a place I can walk.',
+    url: 'https://adhokshajwategaonkar.github.io/long-way-round-the-moon/',
+  },
+];
+export const WALK_SKILL = 'https://github.com/adhokshajwategaonkar/album-walk';
+
 /* ------------------------------------------------------------------ products */
 export const WORLDS = {
   animus: {

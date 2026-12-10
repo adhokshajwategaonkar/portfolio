@@ -1,0 +1,71 @@
+/* Album walks: the "For fun" section, the open-source row under the roles, and the view a
+   walk opens in. Kept apart from site.css so the section can move as one piece. */
+
+/* ---- For fun: one wide tile per walk, shorter than a product tile */
+.fun { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(32px, 4vw, 48px) 22px; }
+.fun.many { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.fun .tilebox { aspect-ratio: auto; min-height: 0; height: clamp(300px, 46vh, 400px); }
+.tb-walk { background: #05060b; color: #EDECE8; --hk-ink: #EDECE8; --hk-acc: #EDECE8; --hk-on: #0B0B0C; --mw-ink: #EDECE8; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 12%, transparent); }
+.mw { position: absolute; inset: 0; touch-action: pan-y; }
+.mw canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.mw::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .5; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); }
+.mw-live { position: absolute; left: clamp(16px, 3vw, 28px); top: 27px; z-index: 2; margin: 0; display: flex; align-items: center; gap: 8px; font: 12px/1.3 var(--mono); color: var(--mw-top, var(--mw-ink)); opacity: .85; text-shadow: 0 0 12px var(--mw-halo-top, transparent); }
+.mw-live i { flex: none; width: 6px; height: 6px; border-radius: 50%; background: #FF6B3D; box-shadow: 0 0 10px #FF6B3D; }
+.mw-now { position: absolute; left: clamp(16px, 3vw, 28px); right: 16px; bottom: clamp(14px, 2.4vw, 22px); z-index: 2; margin: 0; display: flex; flex-direction: column; gap: 5px; color: var(--mw-ink); pointer-events: none; text-shadow: 0 0 14px var(--mw-halo, transparent); }
+.mw-now span { font: 12px/1.2 var(--mono); opacity: .78; }
+.mw-now b { font: 500 clamp(19px, 2.1vw, 24px)/1.1 var(--sans); letter-spacing: -.025em; }
+.tb-walk .hk { background: color-mix(in srgb, var(--hk-ink) 14%, transparent); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.tb-walk .hk.holding { color: #F1E6D0; }
+.tb-walk .hk-flood { background: #05060b; }
+.tb-walk .hk-flood span { text-align: center; white-space: nowrap; font: 400 clamp(34px, 5.4vw, 62px)/1 var(--display); letter-spacing: -.02em; color: #F1E6D0; }
+.fun .cap { align-items: flex-end; }
+.fun .cap p { max-width: 52ch; }
+.mw-more { flex: none; text-align: right; }
+.mw-more a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--line2); text-underline-offset: 4px; white-space: nowrap; }
+.mw-more a:hover { text-decoration-color: currentColor; }
+.fun.many .cap { flex-direction: column; align-items: flex-start; gap: 10px; } .fun.many .mw-more { text-align: left; }
+
+/* ---- open source, under the roles: one row, not a sixth role */
+.os { margin-top: clamp(28px, 5vh, 48px); padding-top: 18px; border-top: 1px solid var(--line); display: grid; grid-template-columns: 220px minmax(0, 1fr) auto; gap: clamp(24px, 4vw, 56px); align-items: start; }
+.os-lab { margin: 0; padding-left: 20px; font: 12.5px/1.5 var(--mono); color: var(--faint); }
+.os-t h3 { margin: 0 0 4px; font: 500 17px/1.3 var(--sans); letter-spacing: -.015em; display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.os-t h3 span { font: 12.5px/1 var(--mono); color: var(--faint); letter-spacing: 0; }
+.os-t p { margin: 0; color: var(--mut); font-size: 15.5px; max-width: 62ch; }
+.os-l { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* ---- a walk, opened. The walk fills the screen. On a wide screen this site's controls
+   float over the top middle, which the walk leaves empty, so they take no height from it.
+   On a narrow screen that space is in use, and the controls sit in a strip above. */
+#walk { position: fixed; inset: 0; z-index: 40; display: grid; grid-template-rows: minmax(0, 1fr); background: #05060b; color: #EDECE8; --ink: #EDECE8; --bg: #05060b; --line2: #2a2c36; --mut: #a5a39c; }
+.wk-bar { position: absolute; z-index: 2; top: 10px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 24px; background: rgba(10, 11, 17, .66); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); }
+.wk-bar .btn { height: 36px; border-color: transparent; background: transparent; color: #EDECE8; white-space: nowrap; }
+.wk-bar .btn:hover { background: rgba(255, 255, 255, .1); }
+.wk-bar .btn + .btn { position: relative; }
+.wk-frame { position: relative; min-height: 0; }
+.wk-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; background: #05060b; opacity: 0; transition: opacity .6s var(--ease); }
+.wk-frame.ready iframe { opacity: 1; }
+.wk-wait { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 18px; padding: 0 24px; text-align: center; transition: opacity .4s; }
+.wk-wait h2 { margin: 0; font: 400 clamp(40px, 6.6vw, 96px)/.95 var(--display); letter-spacing: -.02em; color: #F1E6D0; }
+.wk-wait p { margin: 0; font: 12.5px/1.5 var(--mono); color: #a5a39c; }
+.wk-wait .btn { margin-top: 6px; }
+.wk-frame.ready .wk-wait { opacity: 0; pointer-events: none; }
+#walk:fullscreen .wk-bar { display: none; }
+
+@media (max-width: 900px) {
+  .fun.many { grid-template-columns: minmax(0, 1fr); }
+  .os { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .os-lab { padding-left: 0; }
+  .os-l { margin-top: 6px; }
+  .fun .cap { flex-direction: column; align-items: flex-start; gap: 10px; }
+  .mw-more { text-align: left; }
+  #walk { grid-template-rows: auto minmax(0, 1fr); }
+  .wk-bar { position: static; transform: none; justify-content: space-between; padding: 6px 10px; border-radius: 0; background: #05060b; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: inset 0 -1px 0 #16171f; }
+  .wk-bar .btn { border-color: #2a2c36; }
+  .wk-full { display: none; }
+}
+@media (max-width: 600px) {
+  .fun .tilebox { height: 320px; min-height: 0; }
+  .mw-live { top: 24px; }
+}
+@media (pointer: coarse) { .wk-bar .btn { height: 44px; } }

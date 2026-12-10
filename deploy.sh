@@ -25,7 +25,7 @@ fi
 # The site is plain static files: no build step. Check the basics before pushing.
 [ -f index.html ] || { echo "!! index.html is missing."; exit 1; }
 [ -f Adhokshaj-Wategaonkar-Resume.pdf ] || { echo "!! the résumé PDF is missing; the site links to it."; exit 1; }
-for d in next v2 desk resume; do
+for d in next v2 desk resume mobile; do
   if git ls-files --error-unmatch "$d" >/dev/null 2>&1; then echo "!! $d/ is tracked; it would go public. Remove it from git first."; exit 1; fi
 done
 
