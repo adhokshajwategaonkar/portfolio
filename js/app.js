@@ -1,14 +1,26 @@
 // The site. One page with three kinds of place in it:
-//   the index (#top, #work, #experience, #cases, #fun, #contact)
+//   the index (#top, #work, #experience, #cases, #contact)
 //   a product page (#animus is its playground, #animus-play-sort one piece of it,
 //   #animus-case its case study; same for shastra)
-//   a case study (#case-bookmyshow, #case-bookmyshow-4), a page you scroll
+//   a case study (#case-zomato), a page of its own (js/cases/). #case-zomato-deck is its
+//   original slides, and #case-zomato-4 opens those at slide 4
 // Routes are plain names so they survive the artifact frame.
 
 import { S, sfx, setSound, soundFor } from './sound.js';
 import { initCursor } from './cursor.js';
 import { ROLES, WORLDS, CASES, EMAIL, OPEN_SOURCE, WALKS, WALK_SKILL } from './content.js';
 import { mountRoute } from './walk.js';
+import * as bmsCase from './cases/bms.js';
+import * as zomatoCase from './cases/zomato.js';
+// A case study opens as a page of its own: the module named here by `page` in content.js.
+// Its original slides stay one tap away, in the slide viewer, at #case-<key>-deck.
+const CASE_PAGES = { bms: bmsCase, zomato: zomatoCase };
+// the drawing on each case's card on the home page
+const CASE_COVERS = {
+  bms: '<span class="kc-plan" aria-hidden="true"><i class="h"></i><i class="d"></i><i class="s"></i><i class="s"></i><i class="s"></i></span>',
+  zomato: '<span class="kc-plan kc-map" aria-hidden="true"><i class="h"></i><i class="m"><b>₹149</b><b>₹245</b><b>₹360</b></i></span>',
+};
+{ const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'css/cases/cases.css'; document.head.appendChild(l); }
 import { mountDial } from './dial.js';
 import { mountSplit, OWN } from './pieces.js';
 import { ANIMS } from './anims.js';
@@ -310,7 +322,7 @@ function holdKey(prod) {
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => b.addEventListener(n, stop));
   b.addEventListener('contextmenu', e => e.preventDefault());
   b.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); byKey = true; start(); } });
-  b.addEventListener('keyup', e => { if (e.key === 'Enter' || e.key === ' ') stop(e); });
+  b.addEventListener('keyup', e => { if (e.key === 'Enter' || e.key === ' ') stop(); });
   b.addEventListener('blur', stop);
   // assistive tech sends a plain click with no press to hold
   b.addEventListener('click', e => { if (e.detail === 0 && !holding && v === 0) { if (!out || !leaveFor(out)) go('#' + key); } });
@@ -399,8 +411,9 @@ $$('#os [data-jump]').forEach(a => a.addEventListener('click', e => {
 /* =============================================================== home: case covers */
 $('#cases-list').innerHTML = CASES.map((c, i) => `
   <a class="case rv" href="#case-${c.key}" style="--d:${i};--c-bg:${c.world.bg};--c-ink:${c.world.ink};--c-mut:${c.world.mut};--c-acc:${c.world.accent}">
-    <div class="cover"><span class="kc-k">${c.title}</span><span class="kc-t">${c.name}</span><span class="kc-m">${c.slides.length} slides <i aria-hidden="true">→</i></span>
-      <span class="kc-fan" aria-hidden="true">${[5, 1, 0].map(n => `<img src="${c.slides[n].src}" alt="" loading="lazy" decoding="async">`).join('')}</span></div>
+    <div class="cover"><span class="kc-k">${c.title}</span><span class="kc-t">${c.name}</span><span class="kc-m">${c.page ? c.meta : `${c.slides.length} slides`} <i aria-hidden="true">→</i></span>
+      ${c.page ? CASE_COVERS[c.page]
+        : `<span class="kc-fan" aria-hidden="true">${[5, 1, 0].map(n => `<img src="${c.slides[n].src}" alt="" loading="lazy" decoding="async">`).join('')}</span>`}</div>
     <div class="ccap"><p>${c.dek}</p></div>
   </a>`).join('');
 reveal($('#cases-list'));
@@ -417,7 +430,7 @@ function go(hash, e) {
 function parse() {
   const h = decodeURIComponent(location.hash.slice(1)), p = h.split('-');
   if (WORLDS[p[0]]) return { v: 'world', key: p[0], mode: p[1] === 'case' ? 'case' : 'play', piece: p[1] === 'play' ? p.slice(2).join('-') : '' };
-  if (p[0] === 'case' && CASES.some(c => c.key === p[1])) return { v: 'case', key: p[1], n: Number(p[2]) || 0 };
+  if (p[0] === 'case' && CASES.some(c => c.key === p[1])) return { v: 'case', key: p[1], deck: p[2] === 'deck' || Number(p[2]) > 0, n: Number(p[2]) || Number(p[3]) || 0 };
   if (WALKS.some(w => w.key === h)) return { v: 'walk', key: h };
   return { v: 'home', anchor: h };
 }
@@ -463,9 +476,9 @@ function route() {
     return;
   }
   const c = CASES.find(x => x.key === r.key);
-  if (view === 'case' && viewerEl.dataset.key === r.key) { if (r.n) slideTo(r.n); return; }
+  if (view === 'case' && viewerEl.dataset.key === r.key && !!D === r.deck) { if (r.n && D) slideTo(r.n); return; }
   view = 'case';
-  transition(() => { closeWorld(); closeWalk(); closeViewer(); openViewer(c, r.n); });
+  transition(() => { closeWorld(); closeWalk(); closeViewer(); openViewer(c, r.n, r.deck); });
 }
 addEventListener('hashchange', route);
 function showHome() { homeEl.hidden = false; bar.hidden = false; document.body.dataset.world = 'home'; delete document.body.dataset.atheme; document.title = 'Adhokshaj Wategaonkar'; setMeta('home'); }
@@ -743,8 +756,8 @@ function wheelSpin(svgEl) {
 /* =============================================================== case study: a page you scroll
    Every slide is on the page with its note beside it. Any slide opens full screen,
    where the arrow keys, a swipe or a tap on either half move through the deck. */
-let D = null;
-function openViewer(c, n) {
+let D = null, CP = null;
+function openViewer(c, n, deck) {
   homeEl.hidden = true; bar.hidden = true;
   document.body.dataset.world = 'case';
   document.title = `${c.title} case study · Adhokshaj Wategaonkar`;
@@ -752,10 +765,17 @@ function openViewer(c, n) {
   viewerEl.style.cssText = `--bg:${c.world.bg};--ink:${c.world.ink};--mut:${c.world.mut};--line:${c.world.line};--acc:${c.world.accent}`;
   $('meta[name=theme-color]').content = c.world.bg;
   document.body.style.setProperty('--case-acc', c.world.accent);
-  const other = CASES.find(x => x.key !== c.key), N = c.slides.length;
+  const other = CASES.find(x => x.key !== c.key);
+  if (c.page && !deck) {
+    // the case's own page: the module draws it and runs it
+    CP = CASE_PAGES[c.page]; scrollTo(0, 0);
+    CP.open(viewerEl, { c, other, go, sfx, S, toggleSound, paintSnd, reveal, reduce });
+    return;
+  }
+  const N = c.slides.length, up = c.page ? `#case-${c.key}` : '#cases';   // Back from the slides goes to the case
   viewerEl.innerHTML = `
     <header class="dv-bar">
-      <a class="btn back" href="#cases"><span aria-hidden="true">←</span> Back</a>
+      <a class="btn back" href="${up}"><span aria-hidden="true">←</span> Back</a>
       <div class="dv-prog" aria-hidden="true"><span><b class="dv-i">01</b> / ${pad(N)}</span><div class="dv-track"><i></i></div></div>
       <button class="btn dv-full" data-present>${EXPAND}<span>Full screen</span></button>
     </header>
@@ -784,7 +804,7 @@ function openViewer(c, n) {
       <div class="pv-stage"><img class="pv-img" alt=""><button class="pv-hit l" aria-label="Previous slide" data-d="-1"></button><button class="pv-hit r" aria-label="Next slide" data-d="1"></button></div>
       <div class="pv-bar"><p class="pv-cap" aria-live="polite"></p><div class="pv-nav"><button class="btn ic" data-d="-1" aria-label="Previous slide"><span aria-hidden="true">←</span></button><span class="pv-n"></span><button class="btn ic" data-d="1" aria-label="Next slide"><span aria-hidden="true">→</span></button></div><button class="btn pv-x" data-exit>Exit <span class="kbd">esc</span></button></div>
     </div>`;
-  D = { c, i: 0, pv: $('.pv', viewerEl), present: false };
+  D = { c, i: 0, up, pv: $('.pv', viewerEl), present: false };
   $$('.dv-bar a, .dv-foot a', viewerEl).forEach(a => a.addEventListener('click', e => { e.preventDefault(); go(a.getAttribute('href'), e); }));
   $$('[data-present]', viewerEl).forEach(b => b.addEventListener('click', () => present(b.dataset.present === '' ? D.i : Number(b.dataset.present))));
   $$('.pv [data-d]', viewerEl).forEach(b => b.addEventListener('click', () => presentBy(Number(b.dataset.d))));
@@ -857,6 +877,7 @@ function endPresent(fromFs) {
   const b = $(`.dv-img[data-present="${D.pi}"]`, viewerEl); b && b.focus({ preventScroll: true });
 }
 function closeViewer() {
+  if (CP) { CP.close(); CP = null; viewerEl.hidden = true; viewerEl.innerHTML = ''; viewerEl.dataset.key = ''; return; }
   if (!D) return;
   if (document.fullscreenElement) { try { document.exitFullscreen(); } catch (e) {} }
   removeEventListener('scroll', D.onScroll); document.removeEventListener('fullscreenchange', D.onFs);
@@ -935,6 +956,7 @@ addEventListener('keydown', e => {
   if (t && t.closest && t.closest('.ex-root') && !t.closest('.ex-root.own')) return;
   const k = e.key, kl = k.toLowerCase();
   if (view === 'walk') { if (k === 'Escape' && !document.fullscreenElement) go('#fun'); return; }
+  if (view === 'case' && CP) { if (k === 'Escape') go('#cases'); else if (kl === 's' && !e.repeat) toggleSound(); return; }
   if (view === 'case' && D) {
     if (D.present) {
       if (k === 'ArrowRight' || k === ' ' || k === 'PageDown') { e.preventDefault(); presentBy(1); }
@@ -942,7 +964,7 @@ addEventListener('keydown', e => {
       else if (k === 'Escape') { e.preventDefault(); endPresent(); }
       return;
     }
-    if (k === 'Escape') go('#cases');
+    if (k === 'Escape') go(D.up);
     else if (kl === 'f') present(D.i);
     else if (k === 'ArrowRight' || k === 'ArrowDown') { e.preventDefault(); slideTo(D.i + 2); }
     else if (k === 'ArrowLeft' || k === 'ArrowUp') { e.preventDefault(); slideTo(D.i); }

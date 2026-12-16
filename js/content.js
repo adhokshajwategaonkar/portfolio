@@ -216,12 +216,14 @@ export const WORLDS = {
 };
 
 /* ------------------------------------------------------------------ case studies */
+// Each case opens as a page of its own (js/cases/). The decks below are the original slides,
+// kept one tap away at #case-<key>-deck. These captions show beside the slides.
 const DECK_BMS = [
   ['The weekend conundrum', 'Friday 6pm to Sunday 9pm is about 30% of a working professional’s week, and the part they own. No plan gets made, the hours go to scrolling, and the regret arrives on Sunday evening.'],
   ['What BookMyShow is', '95.2M daily visits and ₹302.9 Cr revenue in 2022, with a 49.5% bounce rate.'],
-  ['The problem, in four causes', 'People do not know what to do, how, with whom, or whether to go. Collapsing the four into “discovery is bad” produces a feature that helps nobody.'],
+  ['The problem, in six reasons', 'My first talks gave six reasons people don’t plan. Collapsing them into “discovery is bad” produces a feature that helps nobody.'],
   ['Anant, 24, Delhi', 'A data scientist with a wide spread of interests. The spread is the cause: his weekends fail from too many good options and no way to rank them.'],
-  ['Weighting the causes', 'Awareness 40%, a passive mindset 30%, company 10%, a go or no-go 10%. The 70% is discovery failing to turn a vague wish into a plan, which BookMyShow can fix in the product it has.'],
+  ['Weighting the causes', 'Awareness 40%, a passive mindset 30%, and four smaller reasons share the other 30%. The 70% is discovery failing to turn a vague wish into a plan, which BookMyShow can fix in the product it has.'],
   ['The current flow', 'Every path ends at a single ticket.'],
   ['Where the journey breaks', 'Anant books a ticket and the funnel converts. His mood drops at the paradox of choice and never recovers, which no conversion dashboard would show.'],
   ['Book, not plan', 'The only weekend-shaped surface is a banner, “Head out this Weekend”, with everything in the city behind it and no filtering. Someone who came to plan a weekend books one show and leaves.'],
@@ -234,12 +236,12 @@ const DECK_ZOM = [
   ['The product today', '80 million monthly users, 1.25 million orders a day, 55% of the Indian market.'],
   ['The business model', 'Freemium, with Zomato Gold as the paid layer. Four stakeholders sit in the problem, and lifting revenue by squeezing the rider or the restaurant is a transfer, not a gain.'],
   ['Anuj, 26, Bengaluru', 'Busy, health-conscious, and ordering to buy time back.'],
-  ['Decompose the metric first', 'Revenue = order frequency × order value × number of orders. Every idea has to raise one of those or it belongs to another brief.'],
+  ['Decompose the metric first', 'Revenue grows when people order more often or spend more per order. Every idea has to raise one of those. The formula on the slide counts orders twice.'],
   ['The journey, discovery to decision', 'The final price only appears on the last screen, so comparing two orders means building both carts.'],
   ['The journey, decision to retention', 'Ordering from the same place again earns nothing.'],
-  ['RICE across four problems', 'Comparing the final price scored 91 and a spend threshold 63. Loyalty (35) and cart recovery (30) lost, and stayed on the deck with the numbers that ruled them out.'],
+  ['Scoring four problems', 'Reach times impact. The slide prints 91 and 63 for the first and third. The sums are 81 and 54, and the order stays the same. Loyalty (35) and cart recovery (30) lost.'],
   ['Quick Meals', 'For frequency: a map of nearby dishes, each with its final price including taxes and its delivery time. A map, because distance predicts delivery time and this user is buying time.'],
-  ['Zomato Party', 'For order value: orders from more than one restaurant, unlocked when the cart passes a threshold near the average order value. It costs no margin.'],
+  ['Zomato Party', 'For order value: orders from more than one restaurant, unlocked when the cart passes a threshold near the average order value.'],
   ['Success metrics', 'A user measure and a product measure for each feature.'],
 ];
 const pad = n => String(n).padStart(2, '0');
@@ -248,14 +250,17 @@ export const CASES = [
     key: 'bookmyshow', title: 'BookMyShow', name: 'The weekend conundrum', year: 'Product teardown',
     dek: 'People want to go out and can’t decide what to do. BookMyShow only helps once the choosing is done.',
     world: { bg: '#170b0d', ink: '#f6ece6', mut: '#b89a95', line: '#3a1f22', accent: '#f0364c' },
+    // `page` names the module in CASE_PAGES (js/app.js) that draws the case. `meta` is the line on its card.
+    page: 'bms', meta: 'A case you can try',
     facts: [['Method', 'Metrics, persona, weighted causes, journey map'], ['The call', 'Two causes carry 70% and can be fixed in the product']],
     slides: DECK_BMS.map(([t, b], i) => ({ t, b, src: `assets/decks/bookmyshow/s${pad(i + 1)}.jpg` })),
   },
   {
     key: 'zomato', title: 'Zomato', name: 'Improving food ordering', year: 'Product teardown',
-    dek: 'You only see what an order really costs on the last screen, and ordering again earns nothing.',
+    dek: 'You see what a meal costs only at the last step. I reworked Zomato to show it first.',
     world: { bg: '#f3ede6', ink: '#1d1513', mut: '#7a6a63', line: '#e2d6cc', accent: '#d8283c' },
-    facts: [['Method', 'Revenue decomposition, journey map, RICE'], ['The call', 'Drop anything that moves neither frequency nor order value']],
+    page: 'zomato', meta: 'A case you can try',
+    facts: [['Method', 'Revenue decomposition, journey map, reach and impact scores'], ['The call', 'Drop anything that moves neither frequency nor order value']],
     slides: DECK_ZOM.map(([t, b], i) => ({ t, b, src: `assets/decks/zomato/s${pad(i + 1)}.jpg` })),
   },
 ];
