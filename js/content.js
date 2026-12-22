@@ -24,7 +24,7 @@ export const ROLES = [
   },
   {
     key: 'beacon', tex: 'hatch', co: 'Beacon.li', role: 'Associate product manager', where: 'Bengaluru and Hyderabad',
-    dates: 'Oct 2025 to Jun 2026', yrs: '2025–26', span: '9 months', hue: '#FFB454', anim: 'gateway',
+    dates: 'Oct 2025 to Jul 2026', yrs: '2025–26', span: '10 months', hue: '#FFB454', anim: 'gateway',
     line: 'A platform large companies use to run AI agents.',
     points: [
       { t: 'LLM gateway', anim: 'gateway', p: 'Owned the requirements and vendor strategy for one gateway in front of OpenAI, Anthropic, Gemini and Grok. I defined how errors are classified, when to retry and when to switch provider. More than 85% of requests completed across enterprise workloads.' },
